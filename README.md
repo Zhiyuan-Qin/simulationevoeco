@@ -227,3 +227,14 @@ Entries are in chronological order. Each entry is pushed when written and is not
 - Claude proposed two ways to combine the panels; I chose the simpler one. Claude suggested removing the old PDF with `git rm`. I decided to keep the y-axis at 0–1 after Claude set out the trade-off between 0–1 and 0–0.5.
 
 **Next:** write the Part 1 caption (100 words) and explanation (150 words), then start Part 2.
+
+### 2026-11-28 23:02
+
+**Part 1 caption**
+- Wrote a first draft of the figure caption (161 words) from a checklist of the information a reader needs: what each panel shows, initial conditions, colours and line styles, number of runs, the definition of extinction, the sample size, what the error bars mean, and the values too small to see in panel b (30 and 100 adults).
+- Revised it to 99 words, under the 100-word limit: matched the panel letters to the figure (lowercase a and b), stated that there are five stochastic runs per initial size, and removed details already shown on the axes or belonging in the methods.
+
+**AI usage**
+- Claude provided the checklist and pointed out problems in my draft (panel letters, the first sentence, "proportion of extinctions"). Claude condensed the caption to 99 words; I checked it against my draft.
+
+**Next:** write the 150-word explanation of one or two findings.
