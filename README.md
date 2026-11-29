@@ -238,3 +238,23 @@ Entries are in chronological order. Each entry is pushed when written and is not
 - Claude provided the checklist and pointed out problems in my draft (panel letters, the first sentence, "proportion of extinctions"). Claude condensed the caption to 99 words; I checked it against my draft.
 
 **Next:** write the 150-word explanation of one or two findings.
+
+### 2026-11-29 23:36
+
+**Part 1 explanation (150 words)**
+- Chose two findings, one per panel: the transient dip in panel a and the steep fall in extinction probability with initial size in panel b.
+- Panel b: the deterministic model cannot go extinct because λ > 1, so extinction in the stochastic model is caused by demographic stochasticity (adult survival per step is only 0.4 and the probability of reproducing is about 0.53). Because the model has no density dependence, the lineages of the founding adults are independent, so the extinction probability should be q^N. Using q ≈ 0.406^(1/3) ≈ 0.74 from the 3-adult result, this predicts about 0.05 for 10 adults, consistent with the observed 0.0625 (95% CI 0.047–0.082).
+- Panel a: the deterministic population first rises from 100 to about 300 (all adults breed at once), then falls to about 195, because the new juveniles have high mortality and cannot yet breed while adults also die. The all-adult starting state is far from the stable stage distribution (the dominant eigenvector), so growth at rate λ only starts once the other eigenvector components have decayed (Lecture 3).
+- I have not checked when the extinctions in panel b actually happen, so the text says only that transients "may" make small reintroduced populations most vulnerable early.
+- Started the report document with the Part 1 figure, caption (99 words) and explanation (149 words): 248 of the 250 words allowed for Part 1.
+
+**Workflow review of Part 1**
+- Worked well and I will keep doing it: testing locally first with a small number of runs, running a small HPC test (2 jobs) before the full 20, and checking simple facts about the output (such as the value at step 0) to find bugs.
+- To improve: I did not find out about off-campus HPC access (VPN/Zscaler) in advance, so I could not use the HPC from home until the request was approved.
+
+**AI usage**
+- Claude suggested choosing two findings, one per panel; I agreed.
+- I explained both findings in my own words first. Claude corrected the order of events in panel a (a rise before the fall), added that adults also die during the dip, and pointed me to the relevant parts of Lectures 2 and 3. Claude added the specific parameter values, the term "demographic stochasticity", the density-dependence argument for independent lineages, and the q^N check against the data.
+- I wrote English drafts of both paragraphs (191 and 117 words); Claude condensed them to 149 words in total, changed "With λ > 1" to "Although λ > 1", and softened a claim about reintroduced populations that the data do not yet support.
+
+**Next:** make the text in the figure larger (it is small once the figure is scaled to the page width), then start Part 2.
