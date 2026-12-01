@@ -258,3 +258,37 @@ Entries are in chronological order. Each entry is pushed when written and is not
 - I wrote English drafts of both paragraphs (191 and 117 words); Claude condensed them to 149 words in total, changed "With λ > 1" to "Although λ > 1", and softened a claim about reintroduced populations that the data do not yet support.
 
 **Next:** make the text in the figure larger (it is small once the figure is scaled to the page width), then start Part 2.
+
+### 2026-12-01 10:59
+
+**Part 1 figure: text size**
+- In the report the figure was scaled from 10 to about 6 inches wide, so the text shrank to about 6 pt. Changed `pdf()` to 7 × 3.5 inches with `pointsize = 9`, so the figure is used at almost its real size. The first attempt (7 × 3.5 inches with the default 12 pt) cut off the titles and the legend covered the red lines; reducing the base font size fixed all three problems at once.
+
+**Lecturer announcement (30 Nov)**
+- Part 2 code cannot both always run in under 60 seconds and always reproduce the submitted figure exactly, because computers differ in speed. One constraint may be relaxed. I will **fix the number of generations** (and use `set.seed()`), so the figure is reproduced exactly but the run time may exceed 60 seconds on a slower computer. Reason: the stated aim of Part 2 is a reproducible simulation, and the default parameters (J = 100, T = 200) are small.
+
+**Plan for Part 2 (neutral model)**
+- A community is a vector of integers giving each individual's species identity.
+- Functions (input → output):
+  - `species_richness(community)` → number of species, `length(unique(community))`
+  - `init_community_max(size)` → `1:size` (every individual a different species)
+  - `init_community_min(size)` → `rep(1, size)` (all one species)
+  - `choose_two(size)` → two *different* positions, `sample(size, 2, replace = FALSE)`, so an individual is never replaced by its own offspring
+  - `neutral_step(community, speciation_rate)` → community after one death and replacement; with probability ν the offspring is a new species, numbered `max(community) + 1` so that it cannot clash with a species already present
+  - `neutral_generation(community, speciation_rate)` → J/2 neutral steps. For odd J I will use `floor()` or `ceiling()` explicitly rather than `round()`, because R rounds 0.5 to the nearest even number
+  - `species_abundance(community)` → abundance of each species, sorted in decreasing order
+  - `octaves(abundances)` → number of species with abundance 1, 2–3, 4–7, …; idea: `floor(log2(x)) + 1` gives each species' octave, then count with `tabulate()`
+  - `sum_vect()` from Part 1 → add octave vectors of different lengths, to average over many readings
+- Main script: parameters at the top (J, T, ν, seed and the other settings for panel b), a check that J ≥ 2 with a clear error message, then run both initial conditions for T generations, recording species richness every generation (panel a); after a burn-in, collect octaves repeatedly and average them (panel b); plot and save the PDF to `results/`. Burn-in length and how often to collect octaves: to be decided.
+
+**Testing plan**
+- Deterministic functions: small examples worked out by hand, e.g. `octaves(c(1, 2, 3, 4, 8))` should be `c(1, 2, 1, 1)`.
+- Stochastic functions, properties that must always hold: `choose_two()` returns two different positions between 1 and J; after one step the community still has J individuals; species richness changes by at most 1 per step (−1 if the dying individual was the last of its species, +1 if the offspring is a new species); with ν = 0 richness can never increase; the same `set.seed()` gives identical results.
+
+**AI usage**
+- Claude explained the model in plain language and proposed the breakdown into functions with their inputs and outputs; I suggested `length(unique())` for species richness, `set.seed()` and `rbinom()` (or `runif()`) for speciation, and `replace = FALSE` in `sample()`.
+- My idea for new species numbers was to start counting from 101; Claude pointed out that this assumes J = 100 and suggested `max(community) + 1`. My idea for odd J was rounding; Claude pointed out the behaviour of `round(50.5)` in R and the need to check J ≥ 2.
+- For testing, I suggested hand-worked examples and checking the community length and the change in richness after one step. My hand-worked answer for `octaves(c(1, 2, 3, 4, 8))` was `(0, 1, 1, 2, 3)`; Claude explained that this is each species' octave index, which is the first step of the calculation, and that the correct output is `c(1, 2, 1, 1)`. Claude added the ν = 0 and `set.seed()` tests.
+- I chose to fix the number of generations after Claude set out the two options from the announcement.
+
+**Next:** write and test the small functions one at a time, starting with `species_richness()` and the two initial communities.
