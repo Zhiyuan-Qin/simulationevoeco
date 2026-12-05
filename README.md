@@ -292,3 +292,26 @@ Entries are in chronological order. Each entry is pushed when written and is not
 - I chose to fix the number of generations after Claude set out the two options from the announcement.
 
 **Next:** write and test the small functions one at a time, starting with `species_richness()` and the two initial communities.
+
+### 2026-12-05 14:43
+
+**Part 2: functions written and tested**
+- File structure: `code/part2_functions.R` contains only function definitions; `code/test_part2.R` sources it and runs the tests with `stopifnot()`; `code/part2_figure.R` (not yet written) will be the file to source to reproduce the figure, with parameters at the top.
+- Written and tested: `species_richness()`, `init_community_max()`, `init_community_min()`, `choose_two()`, `neutral_step()`, `neutral_generation()`, `species_abundance()`, `octaves()` and `sum_vect()` (copied from Part 1 so that Part 2 does not depend on `Demographic.R`).
+- `choose_two()` stops with a clear error message if the community has fewer than 2 individuals. `neutral_generation()` uses `floor(J/2)` steps, so an odd J gives one step fewer than J/2.
+- Tests for stochastic functions check properties that must always hold, repeated 1000 times: `choose_two()` returns two different positions between 1 and J; one step keeps the community size; richness changes by at most 1 per step; with ν = 0 richness never increases; the same seed gives identical results. With ν = 1 every step creates a new species numbered `max + 1`, so the maximum species number must increase by exactly the number of steps; this checks that a generation of J = 5 has 2 steps.
+- Deterministic functions are tested with hand-worked examples, e.g. `octaves(c(5, 5))` should be `c(0, 0, 2)`, which checks that empty octaves are counted as 0.
+
+**Problems and what I learned**
+- Several of my tests were wrong rather than the functions. I compared a community vector (the output of `neutral_step()`) with a species richness, then after splitting them used the richness where the length of the community was needed. One test (ν = 1) passed only by coincidence, because the test community happened to have 5 species and a maximum species number of 5. A test that passes by chance is more dangerous than one that fails.
+- `set.seed()` must be called before *each* of the two runs being compared; calling it once and running twice uses different random numbers.
+- A line without `stopifnot()` in a sourced script is evaluated silently, so a `FALSE` result would not have been noticed.
+- `identical()` is stricter than `==`: it also checks length and type, so `1:5` (integer) is not identical to `c(1, 2, 3, 4, 5)` (double). `==` compares element by element and recycles a shorter vector, so a wrong length can go unnoticed.
+- R functions do not modify the variable passed to them, so the original community is unchanged after `neutral_step()` and its richness only needs to be calculated once.
+
+**AI usage**
+- Claude explained each function as pseudocode and suggested which properties to test; I wrote the functions and tests and ran them.
+- I added the `stop()` check to `choose_two()` myself, chose `floor()` for odd J, noticed that recalculating `before` was redundant, and chose to copy `sum_vect()` into the Part 2 functions file.
+- Claude found the causes of the failing tests (from the error messages and the Environment pane), pointed out the coincidental ν = 1 test, the `set.seed()` placement and the missing `stopifnot()`, and explained `identical()` and the `L` suffix for integers. Claude suggested the ν = 1 test that counts the number of steps.
+
+**Next:** write predictions for panel a (species richness over time from maximum and minimum initial richness) and panel b (species abundance octaves at equilibrium) before running the full simulation, then write `part2_figure.R`.
