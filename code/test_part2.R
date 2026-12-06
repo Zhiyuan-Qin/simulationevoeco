@@ -65,3 +65,28 @@ stopifnot(identical(octaves(c(5, 5)), c(0L, 0L, 2L)))
 stopifnot(identical(sum_vect(c(1, 2), c(1, 1, 1)), c(2, 3, 1)))
 stopifnot(identical(sum_vect(c(1, 1, 1), c(1, 2)), c(2, 3, 1)))
 stopifnot(identical(sum_vect(c(1, 2), c(3, 4)), c(4, 6)))
+
+# Test richness_time_series function
+community <- c(1, 1, 2, 3, 3, 3, 4, 5)
+richness <- richness_time_series(community, speciation_rate = 0.1, n_generations = 10)
+stopifnot(length(richness) == 11) # should return a vector of length n_generations + 1
+stopifnot(richness[1] == species_richness(community)) # first value should be the initial richness
+richness_0 <- richness_time_series(init_community_min(20), speciation_rate = 0, n_generations = 10)
+stopifnot(all(richness_0 == 1))
+stopifnot(richness_time_series(init_community_max(20), 0.1, 10)[1] == 20)
+stopifnot(richness_time_series(init_community_min(20), 0.1, 10)[1] == 1)
+
+# Test mean_octaves function
+stopifnot(identical(mean_octaves(init_community_min(20), 0, 10, 5, 2), c(0, 0, 0, 0, 1)))
+result <- mean_octaves(init_community_max(20), 0.1, 10, 5, 2)
+stopifnot(sum(result) >= 1 & sum(result) <= 20)
+set.seed(1)
+result1 <- mean_octaves(init_community_max(20), 0.1, 10, 5, 2)
+set.seed(1)
+result2 <- mean_octaves(init_community_max(20), 0.1, 10, 5, 2)
+stopifnot(identical(result1, result2))
+set.seed(1)
+a <- mean_octaves(init_community_max(20), 0.1, burn_in = 0, n_samples = 1, interval = 1)
+set.seed(1)
+b <- octaves(species_abundance(neutral_generation(init_community_max(20), 0.1)))
+stopifnot(identical(a, b / 1))

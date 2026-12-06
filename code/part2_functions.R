@@ -71,3 +71,33 @@ sum_vect <- function(x, y) {
   }
   return(x + y)
 }
+
+richness_time_series <- function(community, speciation_rate, n_generations){
+  # Simulate species richness over time for a given number of generations
+  richness <- numeric(n_generations + 1)
+  richness[1] <- species_richness(community)
+  for (g in 1:n_generations) {
+    community <- neutral_generation(community, speciation_rate)
+    richness[g + 1] <- species_richness(community)
+  }
+  return(richness)
+}
+
+mean_octaves <- function(community, speciation_rate, burn_in, n_samples, interval) {
+  # Burn-in period
+  for (g in seq_len(burn_in)) {
+    community <- neutral_generation(community, speciation_rate)
+  }
+  
+  total <- 0
+  
+  for (s in 1:n_samples) {
+    for (g in seq_len(interval)) {
+      community <- neutral_generation(community, speciation_rate)
+    }
+    oct <- octaves(species_abundance(community))
+    total <- sum_vect(total, oct)
+  }
+  result <- total / n_samples
+  return(result)
+}
