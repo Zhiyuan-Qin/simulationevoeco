@@ -333,3 +333,27 @@ Panel b (species abundance octaves at equilibrium):
 
 **AI usage**
 - Claude asked questions to structure the predictions and checked the reasoning without giving the answers. It pointed out that my panel b prediction follows from my panel a prediction but assumes that species have similar abundances, and asked me to think about how many individuals a new species starts with and what the lectures said about species abundance distributions. I decided to keep my original prediction and test it against the results.
+
+### 2026-12-06 08:43
+
+**Part 2: time series and mean octaves**
+- Added `richness_time_series()` (species richness at every generation, including generation 0) and `mean_octaves()` (burn-in, then collect octaves every `interval` generations and average them with `sum_vect()`), both with tests.
+- Started `code/part2_figure.R`: parameters at the top (J = 100, ν = 0.1, T = 200, seed = 1, burn-in = 200, 100 samples, every 2 generations), checks on each parameter with a clear error message, then both initial conditions. One run takes about 0.12 s.
+- Chose the burn-in after looking at panel a: both runs converged after about 30 generations, so 200 generations leaves a wide margin. It is a parameter, because a much larger J would need a longer burn-in.
+
+**Bugs found**
+- `for (g in 1:burn_in)` runs twice when `burn_in = 0`, because `1:0` is `c(1, 0)`. I added a test comparing `mean_octaves()` with burn-in 0, 1 sample and interval 1 against a single generation. It failed again after my first fix because I had changed the wrong loop, so the gap between readings was `burn_in` generations instead of `interval`; the property-based tests had not caught this. Both loops now use `seq_len()`.
+- I put `system.time(source("code/part2_figure.R"))` inside the script itself, so it sourced itself in an endless loop. Timing is now done from the console.
+- I called `set.seed(seed)` before each run. Because the random events (who dies, who reproduces, whether a new species arises) depend only on J, both initial conditions received exactly the same events. After about 30 generations every lineage traced back to a speciation event within the run, so the two communities were identical apart from species labels: the panel a lines overlapped exactly and the mean octaves were identical to two decimal places. The script now sets the seed once at the start, so the runs are independent but the whole figure is still reproducible.
+
+**Results compared with predictions (written before running)**
+- As predicted: both runs converge and then fluctuate; the octaves from the two initial conditions are similar (e.g. first octave 9.87 and 10.01).
+- Not as predicted: richness settles at about 20–25 species, not 10; equilibrium takes about 30 generations, not 100; the first octave (abundance 1) is the highest and the bars decrease, rather than the 4th octave being highest.
+- Why: a new species starts with one individual and most go extinct before becoming common, so at any time there are many rare species and a few common ones holding most individuals. My prediction assumed species have similar abundances. With J/2 = 50 steps per generation and ν = 0.1, about 5 new species arise per generation, so richness rises until extinctions also average 5 per generation, which needs many (mostly rare) species. With such a high ν, lineages quickly trace back to recent speciation events, so the initial state is forgotten within a few tens of generations.
+
+**AI usage**
+- Claude gave pseudocode for the two functions and suggested the tests; I wrote and ran them. Claude suggested the burn-in, sample number and interval; I accepted them.
+- Claude spotted the `1:0` problem and suggested `seq_len()` and the edge-case test, the self-sourcing loop, and the reason the two runs were identical. The identical runs were caused by Claude's earlier advice, which had approved setting the seed before each run.
+- I explained the panel b result myself (new species start with one individual) and calculated 5 new species per generation; Claude added the link to extinction balancing speciation and why equilibrium is reached quickly.
+
+**Next:** make the final two-panel figure and save it as a PDF.
