@@ -315,3 +315,21 @@ Entries are in chronological order. Each entry is pushed when written and is not
 - Claude found the causes of the failing tests (from the error messages and the Environment pane), pointed out the coincidental ν = 1 test, the `set.seed()` placement and the missing `stopifnot()`, and explained `identical()` and the `L` suffix for integers. Claude suggested the ν = 1 test that counts the number of steps.
 
 **Next:** write predictions for panel a (species richness over time from maximum and minimum initial richness) and panel b (species abundance octaves at equilibrium) before running the full simulation, then write `part2_figure.R`.
+
+### 2026-12-06 03:35
+
+**Part 2 predictions (written before running the full simulation)**
+Default parameters: J = 100 individuals, ν = 0.1, 200 generations.
+
+Panel a (species richness over time):
+- Starting from maximum richness (100 species), richness can only fall at first, because there cannot be more species than individuals.
+- Starting from minimum richness (1 species), richness will rise as new species arise.
+- Both runs will converge to the same level, around 10 species, and then fluctuate around it rather than stay constant (dynamic equilibrium between speciation and extinction).
+- Reaching equilibrium will take roughly 100 generations, and the two initial conditions will not take the same time.
+
+Panel b (species abundance octaves at equilibrium):
+- Most species will be common rather than rare; the 4th octave (abundance 8–15) will be the highest. My reasoning: about 10 species sharing 100 individuals gives about 10 individuals per species.
+- The octaves from the two initial conditions will be similar, because the equilibrium does not depend on the starting state.
+
+**AI usage**
+- Claude asked questions to structure the predictions and checked the reasoning without giving the answers. It pointed out that my panel b prediction follows from my panel a prediction but assumes that species have similar abundances, and asked me to think about how many individuals a new species starts with and what the lectures said about species abundance distributions. I decided to keep my original prediction and test it against the results.
