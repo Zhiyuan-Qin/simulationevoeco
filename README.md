@@ -38,12 +38,18 @@ source("code/<script_name>.R")
 | 1 | `code/part1_hpc.R`, `code/part1_hpc.sh` | Panel b: simulation script and PBS array job script (`qsub -J 1-20`) for the HPC |
 | 1 | `code/part1_panel_b.R` | Reads the HPC output in `data/`, estimates extinction probabilities with 95% CIs, plots panel b |
 | 1 | `code/part1_figure.R` | **Reproduces the Part 1 figure**: runs both panel scripts and saves `results/part1_figure.pdf` |
-| 2 | TODO | Neutral model; reproduces the Part 2 figure in under one minute |
+| 2 | `code/part2_functions.R` | Neutral model functions (one step, one generation, richness time series, octaves, mean octaves) |
+| 2 | `code/test_part2.R` | Tests for the Part 2 functions |
+| 2 | `code/part2_figure.R` | **Reproduces the Part 2 figure** and saves `results/part2_figure.pdf`. Parameters are set at the top of the file |
 | 3 | TODO | Microproject |
+
+## Part 2: run time and reproducibility
+
+Following the lecturer's announcement of 30 November, I fixed the number of generations and the random seed rather than the run time. The figure is therefore reproduced exactly, but on a much slower computer, or with much larger parameter values, the script may take longer than one minute. With the default parameters (J = 100, ν = 0.1, T = 200) it takes about 0.1 s on my laptop, and about 1.8 s with J = 500.
 
 ## Testing
 
-Tests live in `code/` (e.g. `code/test_demographic.R`) and can be run with `source()`.
+Tests live in `code/` (`code/test_demographic.R` for Part 1, `code/test_part2.R` for Part 2) and can be run with `source()`.
 
 - **Deterministic functions** are tested against exact expected values.
 - **Stochastic functions** are tested on properties that must always hold (output length, non-negative counts, totals not exceeding the input pool), and for reproducibility using `set.seed()`.
