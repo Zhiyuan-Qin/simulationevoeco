@@ -363,3 +363,27 @@ Panel b (species abundance octaves at equilibrium):
 - I explained the panel b result myself (new species start with one individual) and calculated 5 new species per generation; Claude added the link to extinction balancing speciation and why equilibrium is reached quickly.
 
 **Next:** make the final two-panel figure and save it as a PDF.
+
+### 2026-12-06 11:05
+
+**Part 2 figure**
+- Wrote the final two-panel figure in `code/part2_figure.R`, in the same style as Part 1 (7 × 3.5 inches, 9 pt base font, title on each panel, bold corner labels). The code is now in clear sections: parameters and checks, simulations (seed set once), then plotting. The figure is saved to `results/part2_figure.pdf`.
+- Panel a: species richness over time from both initial conditions, with semi-transparent lines so that the overlapping part is visible.
+- Panel b: mean octaves from both initial conditions as side-by-side bars. The two octave vectors can have different lengths, so the shorter one is padded with zeros first.
+- Problems while plotting: I had deleted every `set.seed()` call instead of keeping one, and the `mean_octaves()` calls had gone missing; I put colour variable names in quotes (`"red_line"`), which R reads as a colour name; and my first `ifelse()` assigned inside its arguments instead of returning a value, so the first label was still "1–1". After a plotting error the PDF device stayed open, so I closed it with `dev.off()` before rerunning.
+
+**Testing with very different parameters**
+- The worksheet says the code may be tested with parameter values very different from the defaults, so I ran it with J = 7 (odd and small), ν = 0, ν = 1, J = 500, and T = 1 with no burn-in. All ran without errors; the slowest (J = 500) took 1.8 s.
+- The results make sense: with ν = 0 only one species remains, holding all 100 individuals; with ν = 1 every individual is a different species; with J = 500 richness settles at about 120.
+- Two problems with the figure showed up and were fixed:
+  - With more octaves, R hid some x-axis labels because labels such as "64–127" did not fit. I changed them to the lower bound of each octave (1, 2, 4, 8, …), as in Preston-style plots; the caption will explain the ranges.
+  - The legends covered the data when values were high on the y-axis, so I added space at the top of both panels (y-axis up to 1.3 × J in panel a and 1.4 × the tallest bar in panel b).
+- Set the parameters back to the defaults before committing, and checked the committed file.
+- Updated the README: the Part 2 scripts, and my choice from the 30 November announcement (fixed generations and seed, so the run time may exceed one minute on a much slower computer).
+
+**AI usage**
+- Claude gave the structure of the figure code and the plotting functions to use (`adjustcolor()`, `barplot(beside = TRUE)`, padding with `rep(0, …)`, the `ylim` headroom), and found the causes of the plotting errors from my screenshots and the file.
+- Claude suggested the list of parameter values to test; I ran each test and recorded the run times. Claude had expected panel a to be squashed with J = 500, but that did not happen because richness also increases with J.
+- I chose the lower-bound octave labels from the two options Claude gave.
+
+**Next:** write the Part 2 caption and the 150-word explanation.
