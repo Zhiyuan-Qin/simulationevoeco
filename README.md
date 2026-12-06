@@ -387,3 +387,17 @@ Panel b (species abundance octaves at equilibrium):
 - I chose the lower-bound octave labels from the two options Claude gave.
 
 **Next:** write the Part 2 caption and the 150-word explanation.
+
+### 2026-12-06 12:23
+
+**Part 2 caption and explanation**
+- Caption: I wrote a draft from a checklist of what a reader needs (model parameters, the two initial conditions, how panel b was averaged, and what the octave labels mean). It was 134 words; with Claude's corrections it became 95 words. Because the x-axis of panel b only shows the lower bound of each octave, the caption states that octave n contains species with 2^(n−1) to 2^n − 1 individuals.
+- Explanation: I chose two findings, one per panel, and first explained them in my own words. Panel a: richness reaches a dynamic equilibrium (about 20–25 species after about 30 generations) because about five new species arise per generation (50 steps × ν = 0.1) and richness settles where extinctions balance speciation; both initial conditions reach the same level, so the starting state is forgotten. Panel b: rare species are the most common class because every new species starts with one individual and few lineages are lucky enough to become common.
+- The link to the lectures: in a neutral model all individuals are ecologically equivalent (Lecture 4), so this uneven abundance distribution arises from ecological drift alone. Following Lecture 4, I worded the conclusion as "species differences are not needed to produce" the pattern, rather than claiming real communities are neutral.
+- Part 2 in the report: caption 95 words + explanation 142 words = 237 of the 250 words allowed.
+
+**AI usage**
+- Claude gave the caption checklist and listed corrections to my draft (panel letters, ν, the y-axis of panel b, LaTeX-style superscripts), and condensed it to 95 words at my request.
+- For the explanation, Claude suggested choosing one finding per panel, pointed me to the relevant wording in Lectures 4 and 5, corrected my claim that common species are "always" fewer, and asked me to add the terms *ecologically equivalent* and *ecological drift*. I wrote the English draft (188 words); at my request Claude added the speciation–extinction balance and condensed it to 142 words.
+
+**Next:** Part 3.
