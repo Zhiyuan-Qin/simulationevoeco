@@ -401,3 +401,38 @@ Panel b (species abundance octaves at equilibrium):
 - For the explanation, Claude suggested choosing one finding per panel, pointed me to the relevant wording in Lectures 4 and 5, corrected my claim that common species are "always" fewer, and asked me to add the terms *ecologically equivalent* and *ecological drift*. I wrote the English draft (188 words); at my request Claude added the speciation–extinction balance and condensed it to 142 words.
 
 **Next:** Part 3.
+
+### 2026-12-07 13:52
+
+**Part 3: choosing the direction**
+- Checked Canvas before planning: the deadline is 11 December 13:00, and the announcement of 3 December limits Part 3 to at most 100 HPC jobs of at most 12 hours each. I plan short jobs (1–2 h) so that there is time and budget for two rounds of simulations.
+- Of the eight directions in the worksheet, I considered nearly neutral and habitat loss, and chose **habitat loss** because it is not too complex, has practical value for conservation, and lets me learn new ecological concepts (extinction debt, relaxation time). The model reuses my Part 2 functions almost unchanged.
+
+**Literature and question**
+- Inspiration: Halley & Iwasa (2011) used a neutral model to ask how fast species are lost after habitat loss, and found a hyperbolic decline (fast at first, then slow). Their model is a closed community: no immigration and no speciation. My Part 2 model has speciation (ν > 0), so richness should not fall to zero but settle at a new, lower equilibrium. Background: Diamond's "faunal relaxation" (cited in Halley & Iwasa 2011), Tilman et al. (1994) on extinction debt, and Kuussaari et al. (2009) on its conservation importance.
+- My question went from "how does habitat loss affect the equilibrium?" (too vague) to: **in a neutral community with speciation, how does the fraction of habitat lost affect the relaxation time and the new equilibrium richness?**
+- Habitat loss is modelled as removing a random fraction of individuals (J → J′), so the remaining habitat is a random sample of the original community. This assumption must be stated in the Methods.
+
+**Response variables**
+- Single runs fluctuate too much to tell when a new equilibrium is reached. My first idea was to take logs; instead the runs will be averaged generation by generation across many replicates, which is also the reason for using the HPC.
+- New equilibrium richness S_new: from separate simulations that start at size J′ with no loss. This avoids circular reasoning (needing to know when equilibrium is reached in order to measure it). The loss runs should approach the same value after long enough, which gives a check of the code.
+- Relaxation time: my first definition was the time to lose a fixed fraction of the initial species. Claude pointed out that after a small loss (e.g. 10 %) richness may never fall by 50 %, so I changed it to the **half-life**: the first generation at which mean richness falls to S_new + (S_old − S_new)/2, i.e. half of the extinction debt has been paid. This works for any loss fraction.
+- Design: each replicate has its own burn-in and seed, then copies of the same equilibrium community are cut to each loss fraction. This saves computation; the loss fractions within a replicate are correlated (paired), but replicates are independent.
+
+**Parameter tests (local, J = 5000)**
+- Run time for 20 generations (ν = 0.05): 0.035 s (J = 500), 0.063 s (J = 1000), 0.227 s (J = 2000). I predicted about 4× when J doubles from 1000 to 2000; it was 3.6×, close to J² scaling.
+- Convergence from maximum and minimum richness, ν = 0.05: predicted (before running) about 3000 generations and 2000–2500 species; observed about 100 generations and about 800 species. The directions were right (larger J → more species; smaller ν → slower), but I had scaled the time with J, while it depends much less on J than I expected.
+- Because ν = 0.05 relaxes in only tens of generations and is an unrealistically high speciation rate, I changed to **ν = 0.01**: slower relaxation, closer to reality, still affordable.
+- Convergence with ν = 0.01: predicted (before running) about 500 generations and 160 species; observed about 320 generations and 234 species (both runs ended at 234). Richness fell less than in proportion to ν. 1000 generations took 28.8 s (about 29 ms per generation).
+
+**Round 1 plan**
+- J = 5000, ν = 0.01, loss fractions 10, 30, 50, 70, 90 %, burn-in 1000 generations (about 3× the observed convergence time), 1000 generations after the loss, 1000-generation burn-in for the S_new reference runs. One value for all stages keeps the code simple and should be long enough.
+- Prediction: relaxation will be faster than 320 generations, because after the loss the community starts much closer to its new equilibrium than from maximum or minimum richness.
+- Estimated time per replicate: about 3–4 minutes locally. Number of replicates per job and number of jobs to be set after timing one full replicate.
+
+**AI usage**
+- Claude found and summarised the three papers, and compared the options; I made each decision (direction, question, ν, burn-in, run length).
+- Claude gave the counterexample for my first relaxation-time definition, suggested the separate J′ runs, and explained averaging across replicates; I proposed using the J′ runs to judge whether the loss runs have reached equilibrium.
+- Claude twice overestimated run times: first by extrapolating from the Part 2 figure timing (a different workload), then by assuming J² scaling (estimated about 70 ms per generation; measured about 29 ms). The local tests corrected both.
+
+**Next:** write and test locally the Part 3 simulation function for one replicate.
