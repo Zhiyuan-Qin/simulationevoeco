@@ -12,3 +12,30 @@ habitat_loss <- function(community, fraction) {
   new_community <- community[keep_indices]
   return(new_community)
 }
+run_replicate <- function(J, speciation_rate, fractions, burn_in, n_after) {
+  # use maximum richness as a consistent starting point.
+  community <- init_community_max(J)
+  for (g in seq_len(burn_in)) {
+    community <- neutral_generation(community, speciation_rate)
+  }
+  richness_before <- species_richness(community)
+  richness_after <- matrix(
+    nrow = length(fractions),
+    ncol = n_after + 1L,
+    dimnames = list(as.character(fractions), as.character(0:n_after))
+  )
+  for (i in seq_along(fractions)) {
+    # Each fraction is applied to the same community after burn-in.
+    reduced_community <- habitat_loss(community, fractions[i])
+    if (n_after > 0L && length(reduced_community) < 2L) {
+      stop("At least two individuals must remain to simulate more generations.")
+    }
+    richness_after[i, ] <- richness_time_series(
+      reduced_community, speciation_rate, n_after
+    )
+  }
+  list(
+    richness_before = richness_before,
+    richness_after = richness_after
+  )
+}
