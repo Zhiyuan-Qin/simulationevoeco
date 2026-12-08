@@ -30,3 +30,26 @@ no_speciation <- run_replicate(20, 0, fractions, 5, 3)
 stopifnot(all(apply(no_speciation$richness_after, 1, function(row) {
   all(diff(row) <= 0)
 })))
+
+# Test reference_richness function
+J_prime <- 10
+n_sample <- 3
+set.seed(1)
+reference <- reference_richness(J_prime, 0.1, 5, n_sample)
+stopifnot(is.numeric(reference), length(reference) == n_sample + 1)
+stopifnot(all(reference <= J_prime))
+set.seed(1)
+reference_again <- reference_richness(J_prime, 0.1, 5, n_sample)
+stopifnot(identical(reference, reference_again))
+set.seed(1)
+no_speciation <- reference_richness(J_prime, 0, 200, n_sample)
+stopifnot(all(no_speciation == 1))
+
+# Test remaining_size()
+stopifnot(remaining_size(5000, 0.3) == 3500)
+stopifnot(remaining_size(8, 0.5) == 4)
+
+# Check that habitat_loss() keeps the expected number of individuals
+for (f in c(0, 0.3, 0.5, 0.62)) {
+  stopifnot(length(habitat_loss(1:20, f)) == remaining_size(20, f))
+}
