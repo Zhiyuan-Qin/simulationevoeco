@@ -436,3 +436,40 @@ Panel b (species abundance octaves at equilibrium):
 - Claude twice overestimated run times: first by extrapolating from the Part 2 figure timing (a different workload), then by assuming J² scaling (estimated about 70 ms per generation; measured about 29 ms). The local tests corrected both.
 
 **Next:** write and test locally the Part 3 simulation function for one replicate.
+
+### 2026-12-08 16:00
+
+**Part 3 functions (code/part3_functions.R, tests in code/test_part3.R)**
+- `habitat_loss(community, fraction)`: keeps a random sample of individuals without replacement. My first version sampled the indices to *remove*; with `fraction = 0` it returned an empty community, because `community[-integer(0)]` selects nothing. Of the two fixes Claude described, I chose to sample the indices to *keep* instead, which needs no special case. I also switched from `floor()` to `round()` to avoid floating-point errors (e.g. `100 * 0.29` is 28.999…).
+- Claude pointed out that `try(..., silent = TRUE)` on its own does not test anything, so the error tests now use `inherits(try(...), "try-error")`, and that one test repeated the function's own formula, so it now compares with the literal expected value.
+- `remaining_size(J, fraction)`: I moved the rounding into its own function so that the habitat-loss runs and the reference runs always use the same J′. I asked whether to use `length(habitat_loss(...))` instead; Claude explained that this would consume random numbers just to compute a size. The test checks that `habitat_loss()` and `remaining_size()` agree, including a fraction (0.62) where rounding matters.
+- `run_replicate(J, speciation_rate, fractions, burn_in, n_after)`: one burn-in from maximum richness, then copies of the same equilibrium community are cut to each fraction and simulated forwards. I wrote it myself, including the check that at least two individuals remain. Claude suggested two exact tests: with fraction 0 the first value after the loss equals the richness before it, and with ν = 0 richness never increases.
+- `reference_richness(J_prime, speciation_rate, burn_in, n_sample)`: burn-in at size J′ with no loss, then returns the whole richness series, so that I can check it has reached equilibrium. Exact test: with ν = 0 and J′ = 10, richness is always 1 after 200 generations.
+
+**Part 2 fix**
+- I noticed that `richness_time_series()` still used `1:n_generations`, which my earlier `seq_len()` fix (64ff968) had missed. With 0 generations it ran two generations and returned two wrong values without an error. Fixed with `seq_len()` and a new test (a71d2b6). The Part 2 figure is unchanged, because the random numbers are used in the same order for n ≥ 1.
+
+**First full replicate (ν = 0.01) and changes to the plan**
+- Predictions written before running: larger loss → shorter half-life; S_new falls faster than in proportion to the remaining individuals; about 2 minutes to run.
+- Result: about 3 minutes (78 s replicate + 99 s reference runs). S_new was almost exactly proportional to J′ (about 210, 163, 115, 70, 25 vs 234 × remaining fraction). My explanation: a larger community has more births per generation, so more new species arise. A single replicate is too noisy to judge the half-life.
+- Two problems appeared, both pointed out by Claude: (1) richness reached the new equilibrium within a few tens of generations, so the half-life would be only a few generations; (2) richness falls immediately at the moment of loss, because rare species are removed by the sampling itself. With the old definition (from S_old), this immediate loss is mixed with the delayed loss.
+- My decisions: measure the half-life from the richness just after the loss, S(0), which matches the meaning of extinction debt (debt = S(0) − S_new; immediate loss = S_old − S(0) reported separately); and make relaxation slower with a smaller ν.
+- ν = 0.002, convergence test (J = 5000, from maximum and minimum richness): predicted by feel about 900 generations and 30 species; observed about 800 generations and 60–70 species. Richness again fell less than in proportion to ν (800 → 234 → ~65 for ν = 0.05, 0.01, 0.002). 27 ms per generation.
+
+**Round 1 (final)**
+- J = 5000, ν = 0.002, loss fractions 10, 30, 50, 70, 90 %, burn-in 2400 generations (3 × convergence), 1000 generations after the loss (I expect the plateau within 200–300), reference runs with the same burn-in and 1000 recorded generations.
+- `code/part3_hpc.R` follows the structure of `part1_hpc.R` (local or cluster from `PBS_ARRAY_INDEX`, seed = job number). Local test with the plan parameters: 284 s per replicate. 12 replicates per job, walltime 3 h, 1 GB; 40 jobs (480 replicates), leaving 58 jobs of the 100-job limit for round 2.
+- Data: I first chose to keep the raw RDA files out of git and commit a summary file, because Claude estimated about 80 KB per replicate (about 30 MB in total). The real file is 10.6 KB per replicate because `save()` compresses, so 40 jobs come to about 5 MB, under the 10 MB limit in the worksheet. I therefore changed my mind and will commit the raw files. I will check the total size again after round 2.
+
+**Predictions for round 1 (before running)**
+- Half-life is shorter for larger losses, because rare species in a smaller community are lost faster by drift.
+- Half-life about 100 generations.
+- S_new is still proportional to the remaining individuals.
+- Immediate loss is proportional to the loss fraction, because species with one individual are the easiest to remove.
+
+**AI usage**
+- Claude gave the pseudocode and test ideas for each function and found the causes of my test failures from screenshots; I wrote and ran all the code, and made each design decision (sampling kept indices, `round()`, helper function, return the full reference series, ν, burn-in, run length, how to store the HPC output).
+- Claude raised the two design problems and the S(0) definition; I chose the definition and the response (smaller ν).
+- Claude's estimates were wrong twice today: the data size (80 KB vs 10.6 KB), and the time for a full replicate (~7 min estimated vs 4.7 min measured).
+
+**Next:** upload to the HPC, run a 2-job test, then the full 40-job array.
