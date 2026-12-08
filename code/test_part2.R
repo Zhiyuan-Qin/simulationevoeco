@@ -75,6 +75,7 @@ richness_0 <- richness_time_series(init_community_min(20), speciation_rate = 0, 
 stopifnot(all(richness_0 == 1))
 stopifnot(richness_time_series(init_community_max(20), 0.1, 10)[1] == 20)
 stopifnot(richness_time_series(init_community_min(20), 0.1, 10)[1] == 1)
+stopifnot(identical(richness_time_series(init_community_max(20), 0.1, 0), 20))
 
 # Test mean_octaves function
 stopifnot(identical(mean_octaves(init_community_min(20), 0, 10, 5, 2), c(0, 0, 0, 0, 1)))

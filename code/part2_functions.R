@@ -76,7 +76,7 @@ richness_time_series <- function(community, speciation_rate, n_generations){
   # Simulate species richness over time for a given number of generations
   richness <- numeric(n_generations + 1)
   richness[1] <- species_richness(community)
-  for (g in 1:n_generations) {
+  for (g in seq_len(n_generations)) {
     community <- neutral_generation(community, speciation_rate)
     richness[g + 1] <- species_richness(community)
   }
