@@ -523,3 +523,39 @@ Panel b (species abundance octaves at equilibrium):
 - Claude's estimates were wrong again: HPC speed (walltime too short), as above.
 
 **Next:** submit round 2 (50 jobs), then make the figure and conceptual diagram while it runs.
+
+### 2026-12-09 14:41
+
+**Results figure plan.** Decided to build one multi-panel figure around two conclusions from round 1: (1) half-life t½ rises then falls with the fraction of habitat lost; (2) most extinctions are delayed (extinction debt > immediate extinction). The role of ν was left open until the round 2 data were in. Panel (a): richness over time for ν = 0.002; panel (b): t½ against loss fraction for the three ν values with bootstrap 95% CIs; panel (c): immediate extinction and extinction debt against loss fraction. I checked the worksheet: Part 3 needs one conceptual diagram and one multi-panel figure; I asked Claude which version of panel (c) and whether to add CIs; I followed its suggestions.
+
+**Refactoring the analysis into tested functions** (all in `code/part3_functions.R`, tests in `code/test_part3.R`):
+- `summarise_runs()` reads every matching output file and keeps each replicate's richness curve (one replicates × generations matrix per loss fraction) plus per-replicate S_old and S_new, so that replicates can be resampled. My design choices: load each file into its own environment with `new.env()` so its variables cannot overwrite anything, count the replicates actually saved (so partially finished jobs still work), and store S_new per replicate rather than as a mean. Tests use small fake `.rda` files written to `tempdir()` with known curves (exact expected means), an error when parameters differ between files, an error when no files match, and a regression test showing that the round 1 mean curves, S_new and S_old are unchanged from the old summary (144 replicates).
+- `summarise_curves(runs, rows)` computes the mean curves and the summary table (S0, immediate extinction, S_new, extinction debt, t½) from any chosen set of replicate rows; it returns the mean curves as well because panel (a) needs them. Tests include using one row (needs `drop = FALSE`), selecting the same row twice (identical result), and a regression test against round 1.
+- `bootstrap_t_half(runs, n_boot)` resamples replicates with replacement, recomputes the mean curves and t½ each time, and takes the 2.5% and 97.5% quantiles. NA values (threshold never reached) are excluded and counted; the seed is set in the analysis script. After Claude pointed out that the default quantile type interpolates between integer generations, I switched to `type = 1`. Tests: identical replicates give a CI of [2, 2]; on the fake data t½ can only be 1 or 2 and P(t½ = 2) = 10/27 (derived by Claude), which the bootstrap reproduces (0.35–0.39 with 10000 resamples); the same seed reproduces the result. 1000 resamples of round 1 take about 1.8 s.
+- `code/part3_analysis.R` now loops over ν, skips a ν whose files are not downloaded yet, uses a fixed seed per ν (100000 × ν, so each CI does not depend on loop order), checks convergence with the mean of the last 100 generations (same window for all ν, since round 2 only has 500 generations), and saves `data/part3_summary.rda` (30 KB).
+
+**Round 1 with CIs.** t½ (95% CI) for 10/30/50/70/90% loss: 8 (4–17), 20 (14–36), 23 (17–26), 16 (15–18), 13 (12–14). My reading: the rise-then-fall is supported (10% vs 50% and 50% vs 90% do not overlap), but the peak cannot be placed at exactly 50% because the 30% interval contains the 50% one.
+
+**Round 2 on the HPC.** All 50 sub-jobs (139016, ν = 0.005; 139018, ν = 0.01) finished with exit status 0, no leftover `.tmp` files and empty `.e` logs. Walltime used was 35 min to 1 h 27 min against the 4 h requested, so the margin we chose after the round 1 timeouts was very conservative. Raw outputs total about 2.7 MB (`data/` is 5.1 MB), so they are committed; sample `.e`/`.o` logs are in `data/hpc_logs/`. 200 replicates per ν; the last-100-generation mean is within 1 species of S_new for every fraction.
+
+| loss | ν = 0.002 | ν = 0.005 | ν = 0.01 |
+|---|---|---|---|
+| 10% | 8 (4–17) | 25 (9–27) | 13 (9–14) |
+| 30% | 20 (14–36) | 16 (14–22) | 10 (9–12) |
+| 50% | 23 (17–26) | 14 (13–16) | 10 (10–11) |
+| 70% | 16 (15–18) | 12 (11–13) | 8 (8–9) |
+| 90% | 13 (12–14) | 8 (8–8) | 6 (6–6) |
+
+**Predictions (pushed before submitting, 7f18354) vs results** — my judgements, with the supporting numbers listed by Claude:
+1. Larger ν → shorter t½: partly supported. True from 30% to 90% loss (e.g. 70%: 15–18, 11–13, 8–9), but not at 10%, where ν = 0.005 is slowest (with a very wide CI).
+2. Peak still near 50%: not supported. For ν = 0.005 and 0.01, t½ mostly decreases with loss; the hump only appears at ν = 0.002.
+3. S_new ∝ remaining area: supported. S_new/S_old is 0.90, 0.70, 0.50, 0.30, 0.10 for both new ν values.
+4. Immediate extinction increases with ν: supported (10% loss: 1.1, 2.6, 5.4 species; 90%: 22.6, 57.2, 111.2).
+
+Conclusion 2 (debt > immediate extinction) holds everywhere except ν = 0.01 at 90% loss (immediate 111 vs debt 97). I first said it held everywhere; Claude pointed me to that row.
+
+**Interpretation in progress.** The hump disappears because the small-loss end becomes slow at larger ν, while the large-loss end just shifts down like the other fractions. At 10% loss the extinction debt is 4.2 species for ν = 0.002 but 11.4 and 16.5 for ν = 0.005 and 0.01, so the premise "a small debt made of a few of the rarest species" no longer holds at large ν. I still need to work out how the larger number of rare species fits into this; to finish when writing the Discussion. The figure and the wording of conclusion 1 need to change: the rise-then-fall is a low-ν result.
+
+**AI usage.** Claude proposed the figure layout, the function split (read files / summarise / bootstrap), the pseudocode and the expected values for the tests, and listed the numbers behind my judgements; I wrote and ran all code, chose the storage structure, NA handling, seed scheme and convergence window, and made the judgements on predictions and CIs.
+
+**Next.** Results figure (panel b now has to show that the hump depends on ν), conceptual diagram, then writing.
