@@ -19,16 +19,26 @@ if (on_cluster) {
   output_dir <- "data/"
 }
 
-set.seed(iter)
 
 ## ---- parameters ----
 J <- 5000
-speciation_rate <- 0.002
+speciation_rate <- as.numeric(Sys.getenv("NU", "0.005"))
 fractions <- c(0.1, 0.3, 0.5, 0.7, 0.9)
-burn_in <- 2400
-n_after <- 1000
-n_sample <- 1000
-n_reps <- 12
+burn_in <- as.numeric(Sys.getenv("BURN_IN", "1500"))
+n_after <- 500
+n_sample <- 500
+n_reps <- 8
+
+set.seed(iter + 100000 * speciation_rate)
+
+nu_label <- format(speciation_rate, scientific = FALSE, trim = TRUE)
+
+if (on_cluster) {
+  filename <- paste0(output_dir, "part3_round2_nu", nu_label, "_", iter, ".rda")
+} else {
+  dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
+  filename <- paste0(output_dir, "part3_round2_nu", nu_label, "_local_test.rda")
+}
 
 ## ---- simulations ----
 results <- vector("list", n_reps)
@@ -43,14 +53,14 @@ for (rep_id in seq_len(n_reps)) {
   }
 
   results[[rep_id]] <- list(habitat_loss = habitat_result, reference = reference)
-}
 
-## ---- save ----
-if (on_cluster) {
-  filename <- paste0(output_dir, "part3_output_", iter, ".rda")
-} else {
-  dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
-  filename <- paste0(output_dir, "part3_local_test.rda")
+    local({
+    results <- results[seq_len(rep_id)]
+    tmp_file <- paste0(filename, ".tmp")
+
+    save(results, J, speciation_rate, fractions, burn_in, n_after, n_sample,
+         n_reps, iter, file = tmp_file)
+
+    stopifnot(file.rename(tmp_file, filename))
+  })
 }
-save(results, J, speciation_rate, fractions, burn_in, n_after, n_sample,
-     n_reps, iter, file = filename)
