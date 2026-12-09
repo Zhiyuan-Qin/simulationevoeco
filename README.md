@@ -473,3 +473,53 @@ Panel b (species abundance octaves at equilibrium):
 - Claude's estimates were wrong twice today: the data size (80 KB vs 10.6 KB), and the time for a full replicate (~7 min estimated vs 4.7 min measured).
 
 **Next:** upload to the HPC, run a 2-job test, then the full 40-job array.
+
+### 2026-12-09 07:22
+
+**Round 1 on the HPC: what went wrong**
+- Jobs: 133385 (array 1–2, test) and 133618 (array 3–40), 12 replicates per job, walltime 3 h. I submitted 3–40 after the two test jobs had run for 30 minutes without an `.e` or `.o` file.
+- Only 12 of the 40 jobs finished (1–8 and 37–40). Jobs 9–36 were killed: `PBS: job killed: walltime 10815 exceeded limit 10800`, Exit_status −29. Job 1 took about 1 h 45 min (8.7 min per replicate, 1.9 × my laptop), and job 9 ran with `cpupercent = 77`, so some nodes were slower still.
+- Because the script saved only after all 12 replicates, the killed jobs lost everything. Claude's estimate (HPC about 1.5 × slower, 2 × margin) was too low.
+- I decided not to rerun round 1: the 12 successful jobs give 144 replicates, enough for smooth mean curves, and 60 of the 100 jobs are left for round 2. Sample logs in `data/hpc_logs/` include one failed job (9) as a record.
+
+**Analysis (code/part3_analysis.R, half_life() in part3_functions.R)**
+- `half_life(curve, s_new)`: first generation at which the mean curve falls to S_new + (S(0) − S_new)/2; returns NA rather than an error if this never happens, so one fraction cannot stop the whole analysis. Tested with hand-calculated curves.
+- The analysis script checks that every file has the same parameters, averages the curves over all replicates, and compares the last 500 generations with S_new. Tested on the local file first (1 replicate, S_old = 52), then on the 12 HPC files (144 replicates).
+- Check: the last-500-generation mean is within 1 species of S_new for every fraction, so the loss runs do reach the reference equilibrium.
+
+**Round 1 results (ν = 0.002, 144 replicates, S_old = 62.0)**
+
+| loss | S(0) | immediate loss | S_new | debt | t½ |
+|---|---|---|---|---|---|
+| 10 % | 60.9 | 1.1 | 56.7 | 4.2 | 8 |
+| 30 % | 58.4 | 3.6 | 43.6 | 14.8 | 20 |
+| 50 % | 55.4 | 6.6 | 31.5 | 23.9 | 23 |
+| 70 % | 50.2 | 11.8 | 19.2 | 30.9 | 16 |
+| 90 % | 39.4 | 22.6 | 6.8 | 32.6 | 13 |
+
+- Prediction "larger loss → shorter half-life": only half right. t½ rises to a peak at 50 % and then falls.
+- Prediction "t½ about 100 generations": wrong, it is 8–23 generations.
+- Prediction "S_new proportional to the remaining individuals": right (within 1 species of 62 × remaining fraction).
+- Prediction "immediate loss proportional to the loss fraction": wrong. Immediate loss / fraction rises from 10.6 to 25.1. A species with n individuals is removed completely with probability about fⁿ, so only the rarest species are lost at small f, but commoner species are also lost at large f.
+- The extinction debt grows with loss but levels off above 70 %, because S(0) and S_new both shrink.
+- Explanation of the peak: two opposing effects. I identified them as the size of the debt and the size of the remaining community; Claude pointed out that I had them the wrong way round. At small losses the debt is small and consists of the rarest species, which drift to extinction quickly, so t½ is short and increases with loss. At large losses the remaining community is very small, so drift is fast and t½ falls. At 10 % loss half the debt is only 2 species, so that t½ is coarse.
+
+**Round 2 plan: compare speciation rates**
+- Question: does the speciation rate control how fast the debt is paid, and does the peak remain? I chose this over a finer grid of loss fractions (Claude recommended it because it asks a new question and is cheap, since larger ν reaches equilibrium faster).
+- ν = 0.005 and ν = 0.01, same five loss fractions, plus the round 1 results for ν = 0.002.
+- Convergence test for ν = 0.005 (J = 5000): predicted by interpolating by feel, about 600 generations and 100 species; observed about 500 generations and 130–150 species. This is the third time richness has fallen less with ν than I expected.
+- Burn-in 1500 (ν = 0.005) and 1000 (ν = 0.01), about 3 × convergence. 500 generations after the loss (t½ was only 8–23 in round 1), 500 reference generations, 8 replicates per job, walltime 4 h, 25 jobs per ν.
+- `part3_hpc.R` now reads ν and burn-in from environment variables (`qsub -v NU=...,BURN_IN=...`), sets the seed to iter + 100000 ν so that seeds do not overlap between ν values or with round 1, puts ν in the file name, and saves after every replicate. My own idea: write to a `.tmp` file first and then rename it, so that a job killed while writing cannot leave a broken file. Test: with 2 replicates, stopping during the second left a file with 1 replicate. Local time: 172 s per replicate.
+
+**Predictions for round 2 (before running)**
+- Larger ν → shorter t½. More species, each with fewer individuals, so the debt is paid faster. (My first answer was that t½ would increase; Claude pointed out that this contradicted my reason for choosing ν = 0.002 to slow relaxation, and I changed it.)
+- The peak remains, still near 50 % (intuition).
+- S_new is still proportional to the remaining individuals (intuition).
+- Immediate loss is larger for larger ν (intuition).
+
+**AI usage**
+- Claude diagnosed the walltime failure from the `.e` file and `qstat -fx`, and suggested saving after each replicate; the `.tmp`-then-rename idea was mine.
+- Claude gave the pseudocode for `half_life()` and the analysis script and suggested the parameter-consistency check; I wrote and ran all the code.
+- Claude's estimates were wrong again: HPC speed (walltime too short), as above.
+
+**Next:** submit round 2 (50 jobs), then make the figure and conceptual diagram while it runs.
