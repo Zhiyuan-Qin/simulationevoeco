@@ -67,3 +67,62 @@ half_life <- function(curve, s_new) {
 
   return(crossed[1] - 1L)
 }
+
+summarise_runs <- function(file_pattern, data_dir = "data") {
+  files <- list.files(data_dir, pattern = file_pattern, full.names = TRUE)
+
+  if (length(files) == 0) {
+    stop("No files matched '", file_pattern, "' in ", data_dir)
+  }
+
+  params <- NULL
+  parameter_names <- c("J", "speciation_rate", "fractions", "burn_in",
+                       "n_after", "n_sample")
+  run_curves <- list()
+  s_old <- numeric()
+  reference_means <- list()
+  n <- 0L
+
+  for (file in files) {
+    job <- new.env()
+    load(file, envir = job)
+    current_params <- mget(parameter_names, envir = job, inherits = FALSE)
+
+    if (is.null(params)) {
+      params <- current_params
+    } else if (!identical(current_params, params)) {
+      stop("Parameters differ from the first file: ", file)
+    }
+
+    # Use the replicates actually saved, including those from partial jobs.
+    for (replicate_result in job$results) {
+      n <- n + 1L
+      loss <- replicate_result$habitat_loss
+
+      run_curves[[n]] <- loss$richness_after
+      s_old[n] <- loss$richness_before
+      reference_means[[n]] <- vapply(replicate_result$reference, mean, numeric(1))
+    }
+  }
+
+  if (n == 0L) {
+    stop("The matched files contain no saved replicates.")
+  }
+
+  # One matrix per loss fraction: rows are replicates, columns are generations.
+  # Bootstrap can sample the same rows across fractions and then use colMeans().
+  curves <- vector("list", length(params$fractions))
+  names(curves) <- as.character(params$fractions)
+
+  for (i in seq_along(curves)) {
+    rows <- lapply(run_curves, function(run) run[i, ])
+    curves[[i]] <- do.call(rbind, rows)
+  }
+
+  # Rows match the replicate order in curves and s_old.
+  s_new <- do.call(rbind, reference_means)
+  colnames(s_new) <- names(curves)
+
+  return(list(curves = curves, s_old = s_old, s_new = s_new,
+              n = n, params = params))
+}
