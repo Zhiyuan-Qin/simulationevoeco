@@ -53,3 +53,9 @@ stopifnot(remaining_size(8, 0.5) == 4)
 for (f in c(0, 0.3, 0.5, 0.62)) {
   stopifnot(length(habitat_loss(1:20, f)) == remaining_size(20, f))
 }
+
+# Test half_life function
+curve <- c(100, 80, 60, 40, 30, 20)
+stopifnot(half_life(curve, s_new = 20) == 2)
+stopifnot(half_life(c(20, 20, 20), s_new = 20) == 0)
+stopifnot(identical(half_life(c(100, 80, 70), s_new = 20), NA_integer_))

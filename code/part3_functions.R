@@ -17,6 +17,7 @@ habitat_loss <- function(community, fraction) {
   new_community <- community[keep_indices]
   return(new_community)
 }
+
 run_replicate <- function(J, speciation_rate, fractions, burn_in, n_after) {
   # use maximum richness as a consistent starting point.
   community <- init_community_max(J)
@@ -52,4 +53,17 @@ reference_richness <- function(J_prime, speciation_rate, burn_in, n_sample) {
     community <- neutral_generation(community, speciation_rate)
   }
   return(richness_time_series(community, speciation_rate, n_sample))
+}
+
+half_life <- function(curve, s_new) {
+  threshold <- s_new + (curve[1] - s_new) / 2
+  crossed <- which(curve <= threshold)
+
+  # Return NA (rather than stopping with an error) if the curve never reaches
+  # the threshold, so that one loss fraction does not stop the whole analysis.
+  if (length(crossed) == 0L) {
+    return(NA_integer_)
+  }
+
+  return(crossed[1] - 1L)
 }
