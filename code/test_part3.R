@@ -156,9 +156,45 @@ stopifnot(
 # Compare the round 1 estimates with the original summary
 round1_table <- summarise_curves(round1)$table
 for (column in c("s0", "s_new", "extinction_debt", "t_half")) {
-  # Panel a requires an average curve, while bootstrap only requires a table
   stopifnot(isTRUE(all.equal(
     unname(round1_table[[column]]),
     unname(old$summary_table[[column]])
   )))
+}
+
+# Test bootstrap_t_half function
+# Identical curves give a confidence interval of [2, 2]
+same <- fake
+same$curves[["0.5"]] <- rbind(c(14, 12, 10), c(14, 12, 10), c(14, 12, 10))
+same_boot <- bootstrap_t_half(same, n_boot = 20)
+stopifnot(
+  same_boot$ci$lower == 2,
+  same_boot$ci$upper == 2,
+  same_boot$ci$n_na == 0
+)
+# The expected probability of t_half = 2 is 10/27
+set.seed(1)
+fake_boot <- bootstrap_t_half(fake, n_boot = 10000)
+values <- fake_boot$boot_values[, "0.5"]
+stopifnot(all(values %in% c(1, 2)))
+p_two <- mean(values == 2)
+stopifnot(p_two >= 0.35, p_two <= 0.39)
+# The same seed reproduces the entire bootstrap result
+set.seed(2)
+boot_1 <- bootstrap_t_half(fake, n_boot = 50)
+set.seed(2)
+boot_2 <- bootstrap_t_half(fake, n_boot = 50)
+stopifnot(identical(boot_1, boot_2))
+# Time the round 1 bootstrap and check each point estimate against its CI
+set.seed(1)
+elapsed <- system.time({
+  round1_boot <- bootstrap_t_half(round1, n_boot = 1000)
+})
+print(elapsed)
+ci <- round1_boot$ci
+ci$t_half <- summarise_curves(round1)$table$t_half
+ci$inside <- ci$t_half >= ci$lower & ci$t_half <= ci$upper
+print(ci, row.names = FALSE)
+if (!isTRUE(all(ci$inside))) {
+  warning("Check the fractions where 'inside' is FALSE or NA.")
 }

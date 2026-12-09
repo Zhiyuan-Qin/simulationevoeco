@@ -155,7 +155,39 @@ summarise_curves <- function(runs, rows = seq_len(runs$n)) {
     t_half = t_half,
     row.names = NULL
   )
-
+  # Panel a requires an average curve, while bootstrap only requires a table
   return(list(mean_curves = mean_curves, table = summary_table))
 }
 
+bootstrap_t_half <- function(runs, n_boot = 1000) {
+  fractions <- runs$params$fractions
+  boot_values <- matrix(NA_integer_, nrow = n_boot, ncol = length(fractions))
+  colnames(boot_values) <- as.character(fractions)
+
+  # Set the seed in the analysis script so the full analysis can be reproduced.
+  for (b in seq_len(n_boot)) {
+    rows <- sample(runs$n, runs$n, replace = TRUE)
+    result <- summarise_curves(runs, rows = rows)
+    boot_values[b, ] <- result$table$t_half
+  }
+
+  # NA means the threshold was not reached during the simulation.
+  # Compute limits among runs that reached it and report how many were excluded.
+  n_na <- colSums(is.na(boot_values))
+  lower <- rep(NA_real_, length(fractions))
+  upper <- rep(NA_real_, length(fractions))
+
+  for (i in seq_along(fractions)) {
+    if (n_na[i] < n_boot) {
+      limits <- quantile(boot_values[, i], probs = c(0.025, 0.975),
+                         na.rm = TRUE, type = 1)
+      lower[i] <- limits[1]
+      upper[i] <- limits[2]
+    }
+  }
+
+  ci <- data.frame(fraction = fractions, lower = lower, upper = upper,
+                   n_na = n_na, row.names = NULL)
+
+  return(list(ci = ci, boot_values = boot_values))
+}
