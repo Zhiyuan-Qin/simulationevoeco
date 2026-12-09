@@ -123,3 +123,42 @@ stopifnot(isTRUE(all.equal(
 stopifnot(isTRUE(all.equal(
   unname(mean(round1$s_old)), unname(old$summary_table$s_old[1])
 )))
+
+# Test summarise_curves function
+# Use all three replicates
+all_runs <- summarise_curves(fake)
+stopifnot(
+  isTRUE(all.equal(unname(all_runs$mean_curves[1, ]), c(12, 10, 8))),
+  all_runs$table$s0 == 12,
+  all_runs$table$immediate_extinction == 3,
+  all_runs$table$s_new == 8,
+  all_runs$table$extinction_debt == 4,
+  all_runs$table$t_half == 1
+)
+# Use only the third replicate
+third <- summarise_curves(fake, rows = 3)
+stopifnot(
+  isTRUE(all.equal(unname(third$mean_curves[1, ]), c(14, 12, 10))),
+  third$table$s0 == 14,
+  third$table$immediate_extinction == 1,
+  third$table$extinction_debt == 6,
+  third$table$t_half == 2
+)
+# Selecting the third replicate twice gives exactly the same result
+third_twice <- summarise_curves(fake, rows = c(3, 3))
+stopifnot(identical(third_twice, third))
+# The first and third replicates have the same mean curve as all three
+first_third <- summarise_curves(fake, rows = c(1, 3))
+stopifnot(
+  isTRUE(all.equal(unname(first_third$mean_curves[1, ]), c(12, 10, 8))),
+  first_third$table$t_half == 1
+)
+# Compare the round 1 estimates with the original summary
+round1_table <- summarise_curves(round1)$table
+for (column in c("s0", "s_new", "extinction_debt", "t_half")) {
+  # Panel a requires an average curve, while bootstrap only requires a table
+  stopifnot(isTRUE(all.equal(
+    unname(round1_table[[column]]),
+    unname(old$summary_table[[column]])
+  )))
+}

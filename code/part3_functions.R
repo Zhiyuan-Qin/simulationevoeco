@@ -126,3 +126,36 @@ summarise_runs <- function(file_pattern, data_dir = "data") {
   return(list(curves = curves, s_old = s_old, s_new = s_new,
               n = n, params = params))
 }
+
+summarise_curves <- function(runs, rows = seq_len(runs$n)) {
+  fractions <- runs$params$fractions
+
+  # Use the same replicate rows for every fraction and its reference simulation.
+  curves <- lapply(runs$curves, function(curve) {
+    colMeans(curve[rows, , drop = FALSE])
+  })
+  mean_curves <- do.call(rbind, curves)
+
+  s_new <- colMeans(runs$s_new[rows, , drop = FALSE])
+  s_old <- mean(runs$s_old[rows])
+  s0 <- mean_curves[, 1]
+
+  t_half <- sapply(seq_along(fractions), function(i) {
+    half_life(mean_curves[i, ], s_new[i])
+  })
+
+  summary_table <- data.frame(
+    fraction = fractions,
+    J_prime = remaining_size(runs$params$J, fractions),
+    s_old = s_old,
+    s0 = s0,
+    immediate_extinction = s_old - s0,
+    s_new = s_new,
+    extinction_debt = s0 - s_new,
+    t_half = t_half,
+    row.names = NULL
+  )
+
+  return(list(mean_curves = mean_curves, table = summary_table))
+}
+
