@@ -41,22 +41,37 @@ source("code/<script_name>.R")
 | 2 | `code/part2_functions.R` | Neutral model functions (one step, one generation, richness time series, octaves, mean octaves) |
 | 2 | `code/test_part2.R` | Tests for the Part 2 functions |
 | 2 | `code/part2_figure.R` | **Reproduces the Part 2 figure** and saves `results/part2_figure.pdf`. Parameters are set at the top of the file |
-| 3 | TODO | Microproject |
+| 3 | `code/part3_functions.R` | Model and analysis functions: habitat loss, one replicate (burn-in, loss, relaxation), reference runs, half-life, reading HPC output, summarising curves, bootstrap CIs |
+| 3 | `code/test_part3.R` | Tests for the Part 3 functions (uses `data/part3_round1_summary.rda` as a regression baseline) |
+| 3 | `code/part3_hpc.R`, `code/part3_hpc.sh` | HPC simulation script and PBS array job script. Round 2: `qsub -J 1-25 -v NU=0.005,BURN_IN=1500 part3_hpc.sh` and `qsub -J 1-25 -v NU=0.01,BURN_IN=1000 part3_hpc.sh` |
+| 3 | `code/part3_analysis.R` | Reads the HPC output in `data/`, summarises each ν with bootstrap 95% CIs and saves `data/part3_summary.rda` |
+| 3 | `code/part3_figure.R` | **Reproduces the Part 3 results figure** from `data/part3_summary.rda` and saves `results/part3_figure.pdf` |
+| 3 | `code/part3_conceptual_diagram.R` | **Reproduces the Part 3 conceptual diagram** and saves `results/part3_conceptual_diagram.pdf` |
 
 ## Part 2: run time and reproducibility
 
 Following the lecturer's announcement of 30 November, I fixed the number of generations and the random seed rather than the run time. The figure is therefore reproduced exactly, but on a much slower computer, or with much larger parameter values, the script may take longer than one minute. With the default parameters (J = 100, ν = 0.1, T = 200) it takes about 0.1 s on my laptop, and about 1.8 s with J = 500.
 
+## Part 3: order of running
+
+1. `source("code/test_part3.R")`: all tests should pass silently.
+2. HPC runs (optional; their output is already in `data/`). Round 1 (ν = 0.002, 40 jobs) used the version of `code/part3_hpc.R` in commit 1013f20; round 2 (ν = 0.005 and 0.01, 25 jobs each) used the current version, which reads ν and the burn-in from the environment variables `NU` and `BURN_IN`.
+3. `source("code/part3_analysis.R")` → `data/part3_summary.rda`
+4. `source("code/part3_figure.R")` → `results/part3_figure.pdf`
+5. `source("code/part3_conceptual_diagram.R")` → `results/part3_conceptual_diagram.pdf`
+
+Steps 3–5 run locally from the data in the repository, without the HPC.
+
 ## Testing
 
-Tests live in `code/` (`code/test_demographic.R` for Part 1, `code/test_part2.R` for Part 2) and can be run with `source()`.
+Tests live in `code/` (`code/test_demographic.R` for Part 1, `code/test_part2.R` for Part 2, `code/test_part3.R` for Part 3) and can be run with `source()`.
 
 - **Deterministic functions** are tested against exact expected values.
 - **Stochastic functions** are tested on properties that must always hold (output length, non-negative counts, totals not exceeding the input pool), and for reproducibility using `set.seed()`.
 
 ## HPC runs
 
-The shell script is in `code/`. The results of the 20 array jobs (job 42037) are in `data/part1_hpc_output_*.rda`, and three sample `.e` and `.o` files are in `data/hpc_logs/`.
+The shell scripts are in `code/`. Part 1: the results of the 20 array jobs (job 42037) are in `data/part1_hpc_output_*.rda`. Part 3: round 1 (jobs 133385 and 133618, ν = 0.002) is in `data/part3_output_*.rda`; round 2 (jobs 139016 and 139018) is in `data/part3_round2_nu*_*.rda`. Sample `.e` and `.o` files from each run are in `data/hpc_logs/`. The HPC used R 4.4.1.
 
 ## Use of AI
 
