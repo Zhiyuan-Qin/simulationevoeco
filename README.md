@@ -588,3 +588,14 @@ Conclusion 2 (debt > immediate extinction) holds everywhere except ν = 0.01 at 
 **README.** Added the Part 3 scripts to the "How to run" table, a running order (steps 3–5 run locally from the data in the repository) and the Part 3 HPC runs.
 
 **Next (11 December).** Assemble the report in WPS, check the word counts and figure numbers, run all tests, make sure the repository is clean and pushed, and submit early.
+
+### 2026-12-11 03:09
+
+**Final report checks and formatting** (WPS, exported to PDF).
+- Word counts in WPS: Part 1 was 255 and Part 3 was 1,043, both over the limits (250 and 1,000). Claude proposed specific cuts (repeated phrases, details already shown in Fig. 3c, a parenthetical note); I applied them, giving Part 1 ≈ 246, Part 2 ≈ 243 and Part 3 ≈ 984.
+- Replaced the typed `S_old`/`S_new` and `q^N` with real subscripts and superscripts. Claude's first check missed leftover underscores, because applying the subscript splits the text and its search no longer matched; a search for "_" found them.
+- I tried shrinking Figs 3 and 4 so they fit on one page, but went back to full width so that all four figures match and their text stays readable.
+
+**Final code check.** After restarting R, `source("code/test_part3.R")` passed (1,000 bootstrap resamples of round 1 in about 1.6 s). The test uses seed 1, so its CIs differ slightly from those in `part3_analysis.R` (seed 200).
+
+**Next.** Submit the PDF early and keep a backup copy in `results/`.
